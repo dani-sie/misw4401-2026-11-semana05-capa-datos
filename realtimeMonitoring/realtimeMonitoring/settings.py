@@ -82,11 +82,11 @@ WSGI_APPLICATION = "realtimeMonitoring.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql_psycopg2",
-        "NAME": "iot_data",
-        "USER": "dbadmin",
-        "PASSWORD": "uniandesIOT1234*",
+        "NAME": "iotdb",
+        "USER": "iot",
+        "PASSWORD": "iotpass",
         "HOST": "localhost",
-        "PORT": "",
+        "PORT": "5433",
     }
 }
 
