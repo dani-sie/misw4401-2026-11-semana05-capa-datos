@@ -602,7 +602,7 @@ def top_stations(request):
         Data.objects.filter(measurement__name=metric, time__gte=start)
         .values(
             "station_id",
-            "station__user__username",
+            "station__user__login",
             "station__location__city__name",
             "station__location__state__name",
             "station__location__country__name",
@@ -614,7 +614,7 @@ def top_stations(request):
     results = [
         {
             "station_id": r["station_id"],
-            "user": r["station__user__username"],
+            "user": r["station__user__login"],
             "city": r["station__location__city__name"],
             "state": r["station__location__state__name"],
             "country": r["station__location__country__name"],
