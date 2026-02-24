@@ -19,6 +19,7 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import TemplateView
 from django.shortcuts import render
+from django.utils import timezone
 from random import randint
 from .models import City, Country, Data, Location, Measurement, Role, State, Station, User
 from realtimeMonitoring import settings
@@ -585,6 +586,50 @@ def get_map_json(request, **kwargs):
 
     return JsonResponse(data_result)
 
+
+def top_stations(request):
+    """
+    Retorna estaciones con mayor promedio para una métrica en las últimas N horas.
+    Parámetros: metric (str), hours (int), limit (int)
+    """
+    metric = request.GET.get("metric", "Temperatura")
+    hours = int(request.GET.get("hours", 24))
+    limit = int(request.GET.get("limit", 5))
+
+    start = timezone.now() - dateutil.relativedelta.relativedelta(hours=hours)
+
+    qs = (
+        Data.objects.filter(measurement__name=metric, time__gte=start)
+        .values(
+            "station_id",
+            "station__user__username",
+            "station__location__city__name",
+            "station__location__state__name",
+            "station__location__country__name",
+        )
+        .annotate(avg=Avg("value"), samples=Count("time"))
+        .order_by("-avg")[:limit]
+    )
+
+    results = [
+        {
+            "station_id": r["station_id"],
+            "user": r["station__user__username"],
+            "city": r["station__location__city__name"],
+            "state": r["station__location__state__name"],
+            "country": r["station__location__country__name"],
+            "avg": round(r["avg"], 4) if r["avg"] is not None else None,
+            "samples": r["samples"],
+        }
+        for r in qs
+    ]
+
+    return JsonResponse({
+        "metric": metric,
+        "hours": hours,
+        "limit": limit,
+        "results": results,
+    })
 
 def download_csv_data(request):
     print("Getting time for csv req")
