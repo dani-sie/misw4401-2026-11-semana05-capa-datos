@@ -678,6 +678,50 @@ class RemaView(TemplateView):
         return context
 
 
+def top_stations(request):
+    """
+    Retorna estaciones con mayor promedio para una métrica en las últimas N horas.
+    Parámetros: metric (str), hours (int), limit (int)
+    """
+    metric = request.GET.get("metric", "Temperatura")
+    hours = int(request.GET.get("hours", 24))
+    limit = int(request.GET.get("limit", 5))
+
+    start = timezone.now() - dateutil.relativedelta.relativedelta(hours=hours)
+
+    qs = (
+        Data.objects.filter(measurement__name=metric, base_time__gte=start)
+        .values(
+            "station_id",
+            "station__user__login",
+            "station__location__city__name",
+            "station__location__state__name",
+            "station__location__country__name",
+        )
+        .annotate(avg=Avg("avg_value"), samples=Sum("length"))
+        .order_by("-avg")[:limit]
+    )
+
+    results = [
+        {
+            "station_id": r["station_id"],
+            "user": r["station__user__login"],
+            "city": r["station__location__city__name"],
+            "state": r["station__location__state__name"],
+            "country": r["station__location__country__name"],
+            "avg": round(r["avg"], 4) if r["avg"] is not None else None,
+            "samples": r["samples"],
+        }
+        for r in qs
+    ]
+
+    return JsonResponse({
+        "metric": metric,
+        "hours": hours,
+        "limit": limit,
+        "results": results,
+    })
+
 def download_csv_data(request):
     print("Getting time for csv req")
     startT = time.time()
