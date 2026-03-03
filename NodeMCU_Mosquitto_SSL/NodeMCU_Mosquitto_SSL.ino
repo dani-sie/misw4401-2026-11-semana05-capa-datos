@@ -6,6 +6,7 @@
 #define DHTTYPE DHT11 // DHT 11
 
 #define dht_dpin 4
+#define LED_PIN LED_BUILTIN
 DHT dht(dht_dpin, DHTTYPE);
 
 #include "secrets.h"
@@ -27,6 +28,7 @@ const char MQTT_USER[] = "mosquitto-user";
 //Contraseña de MQTT que recibió por correo
 const char MQTT_PASS[] = "mosquitto-password";
 const char MQTT_SUB_TOPIC[] = HOSTNAME "/";
+const char MQTT_ACT_TOPIC[] = "actuador/led/" HOSTNAME;
 //Tópico al que se enviarán los datos de humedad
 const char MQTT_PUB_TOPIC1[] = "humedad/ciudad/" HOSTNAME;
 //Tópico al que se enviarán los datos de temperatura
@@ -55,6 +57,7 @@ void mqtt_connect()
     Serial.print("MQTT connecting ... ");
     if (client.connect(HOSTNAME, MQTT_USER, MQTT_PASS)) {
       Serial.println("connected.");
+      client.subscribe(MQTT_ACT_TOPIC);
     } else {
       Serial.println("Problema con la conexión, revise los valores de las constantes MQTT");
       Serial.print("Código de error = ");
@@ -72,8 +75,19 @@ void receivedCallback(char* topic, byte* payload, unsigned int length) {
   Serial.print("Received [");
   Serial.print(topic);
   Serial.print("]: ");
+  String msg = "";
   for (int i = 0; i < length; i++) {
-    Serial.print((char)payload[i]);
+    char c = (char)payload[i];
+    msg += c;
+    Serial.print(c);
+  }
+
+  if (String(topic) == String(MQTT_ACT_TOPIC)) {
+    if (msg == "ON") {
+      digitalWrite(LED_PIN, LOW); // LED_BUILTIN is active LOW
+    } else {
+      digitalWrite(LED_PIN, HIGH);
+    }
   }
 }
 
@@ -81,6 +95,8 @@ void receivedCallback(char* topic, byte* payload, unsigned int length) {
 void setup()
 {
   Serial.begin(115200);
+  pinMode(LED_PIN, OUTPUT);
+  digitalWrite(LED_PIN, HIGH);
   Serial.println();
   Serial.println();
   Serial.print("Attempting to connect to SSID: ");

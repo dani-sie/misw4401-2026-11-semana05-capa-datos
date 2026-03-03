@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.urls import path, include
 
-# from . import mqtt
+from . import mqtt
 from . import utils
 
 # Función que registra usuarios en la base de datos. Los datos los toma del archivo users.pwd
@@ -24,7 +24,7 @@ from . import utils
 
 # La siguiente línea se encarga de iniciar el proceso de MQTT y escuchar los mensajes.
 # Descomentar para almacenar y registrar los mensajes que se publiquen desde las estaciones.
-# mqtt.client.loop_start()
+mqtt.client.loop_start()
 
 urlpatterns = [
     path("admin/", admin.site.urls),
